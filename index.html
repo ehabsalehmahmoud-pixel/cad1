@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>School Fire Alarm System</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600&display=swap');
+
+:root {
+  --bg:#0a0c10; --bg2:#111520; --bg3:#161c28; --panel:#0d1117;
+  --border:#1e2a3a; --accent:#e85d04; --accent2:#ff9500;
+  --green:#00ff88; --red:#ff2442; --yellow:#ffd60a; --blue:#00c4ff;
+  --text:#c8d6e5; --text-dim:#5a6a7a;
+  --room-fill:#1a2535; --room-stroke:#2e4060; --wall:#243350;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;}
+body{font-family:'Rajdhani',sans-serif;background:var(--bg);color:var(--text);font-size:14px;overflow:hidden;}
+
+/* SCANLINE */
+.scanline{position:fixed;inset:0;z-index:9999;background:repeating-linear-gradient(to bottom,transparent 0,transparent 3px,rgba(0,0,0,.07) 3px,rgba(0,0,0,.07) 4px);pointer-events:none;}
+
+/* ══ LOGIN ══ */
+.login-body{display:flex;align-items:center;justify-content:center;min-height:100vh;background:radial-gradient(ellipse at center,#0e1620 0%,#060810 100%);}
+.login-container{display:flex;flex-direction:column;align-items:center;gap:28px;}
+.login-logo{text-align:center;}
+.fire-big{font-size:60px;display:block;animation:pfire 1.4s ease-in-out infinite;margin-bottom:10px;}
+.login-logo h1{font-family:'Orbitron',monospace;font-size:30px;font-weight:900;letter-spacing:8px;color:var(--accent);text-shadow:0 0 24px rgba(232,93,4,.6);}
+.login-sub{font-size:11px;letter-spacing:4px;color:var(--text-dim);margin-top:5px;text-transform:uppercase;}
+.login-box{background:rgba(13,17,23,.95);border:1px solid var(--border);border-radius:12px;padding:32px 36px;width:360px;box-shadow:0 0 40px rgba(0,0,0,.6),0 0 0 1px rgba(232,93,4,.1);}
+.tabs{display:flex;gap:8px;margin-bottom:22px;}
+.tab-btn{flex:1;padding:10px;background:var(--bg3);border:1px solid var(--border);border-radius:6px;color:var(--text-dim);font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:600;letter-spacing:2px;cursor:pointer;transition:all .2s;}
+.tab-btn.active,.tab-btn:hover{background:var(--accent);color:#fff;border-color:var(--accent);}
+.inp-group{margin-bottom:15px;}
+.inp-group label{display:block;font-size:11px;letter-spacing:2px;color:var(--text-dim);margin-bottom:5px;text-transform:uppercase;}
+.inp-group input{width:100%;padding:12px 14px;background:#060a10;border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:'Rajdhani',sans-serif;font-size:15px;outline:none;transition:border-color .2s;}
+.inp-group input:focus{border-color:var(--accent);}
+.hint{font-size:11px;color:var(--text-dim);text-align:center;margin-bottom:18px;opacity:.7;}
+.login-btn{width:100%;padding:14px;background:linear-gradient(135deg,var(--accent),#ff6b00);border:none;border-radius:6px;color:#fff;font-family:'Orbitron',monospace;font-size:13px;font-weight:700;letter-spacing:3px;cursor:pointer;transition:transform .15s,box-shadow .15s;box-shadow:0 4px 20px rgba(232,93,4,.4);}
+.login-btn:hover{transform:translateY(-2px);box-shadow:0 6px 28px rgba(232,93,4,.6);}
+.login-err{display:none;text-align:center;color:var(--red);font-size:13px;margin-top:10px;letter-spacing:1px;}
+
+/* ══ TOPBAR ══ */
+.topbar{height:52px;background:var(--panel);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 16px;gap:16px;position:relative;z-index:100;}
+.tl{display:flex;align-items:center;gap:10px;min-width:220px;}
+.logo-flame{font-size:22px;}
+.logo-text{font-family:'Orbitron',monospace;font-size:14px;font-weight:700;letter-spacing:3px;color:var(--accent);}
+.logo-s{font-size:9px;color:var(--text-dim);display:block;letter-spacing:5px;}
+.tc{flex:1;display:flex;justify-content:center;}
+.status-badge{font-family:'Orbitron',monospace;font-size:11px;letter-spacing:2px;color:var(--green);border:1px solid var(--green);padding:5px 16px;border-radius:20px;box-shadow:0 0 10px rgba(0,255,136,.2);transition:all .3s;}
+.status-badge.alert{color:var(--red);border-color:var(--red);box-shadow:0 0 16px rgba(255,36,66,.5);animation:blink .6s ease-in-out infinite;}
+.tr{display:flex;align-items:center;gap:10px;min-width:220px;justify-content:flex-end;}
+.user-lbl{font-size:13px;font-weight:600;}
+.role-tag{font-size:10px;letter-spacing:2px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:3px 8px;color:var(--blue);}
+.icon-btn{background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:6px 10px;color:var(--text);cursor:pointer;font-size:16px;transition:background .15s;}
+.icon-btn:hover{background:var(--border);}
+.logout-btn{color:var(--red);}
+
+/* ══ MAIN LAYOUT ══ */
+.main-layout{display:flex;height:calc(100vh - 52px);overflow:hidden;}
+
+/* LEFT PANEL */
+.left-panel{width:215px;min-width:215px;background:var(--panel);border-right:1px solid var(--border);overflow-y:auto;padding:14px 10px;display:flex;flex-direction:column;gap:9px;}
+.panel-title{font-family:'Orbitron',monospace;font-size:9px;letter-spacing:2px;color:var(--text-dim);text-transform:uppercase;margin-bottom:2px;}
+.panel-note{font-size:11px;color:var(--accent2);letter-spacing:1px;}
+.divider{height:1px;background:var(--border);margin:4px 0;}
+.alarm-btns{display:flex;flex-direction:column;gap:6px;}
+.acbtn{padding:9px 10px;border:none;border-radius:6px;font-family:'Rajdhani',sans-serif;font-size:12px;font-weight:600;letter-spacing:1.5px;cursor:pointer;transition:transform .15s;}
+.acbtn:hover{transform:translateX(3px);}
+.acbtn.start{background:var(--accent);color:#fff;}
+.acbtn.stop{background:#1e2a3a;color:var(--text);border:1px solid var(--border);}
+.acbtn.resetall{background:#1a2535;color:var(--yellow);border:1px solid var(--yellow);}
+.bldg-group{display:flex;flex-direction:column;gap:4px;}
+.bldg-label{font-size:9px;letter-spacing:1.5px;color:var(--blue);text-transform:uppercase;border-left:2px solid var(--blue);padding-left:6px;margin-bottom:2px;}
+.trig-btn{padding:7px 9px;background:var(--bg3);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:'Rajdhani',sans-serif;font-size:12px;font-weight:500;cursor:pointer;text-align:left;transition:all .15s;}
+.trig-btn:hover{background:rgba(232,93,4,.15);border-color:var(--accent);color:var(--accent2);padding-left:13px;}
+.trig-btn.firing{background:rgba(255,36,66,.2);border-color:var(--red);color:var(--red);animation:pbtn 1s ease-in-out infinite;}
+.left-panel.readonly .trig-btn,.left-panel.readonly .acbtn{opacity:.4;pointer-events:none;}
+
+/* CENTER */
+.center-panel{flex:1;display:flex;flex-direction:column;background:var(--bg);overflow:hidden;padding:14px;}
+.fp-wrap{flex:1;background:var(--bg2);border:1px solid var(--border);border-radius:10px;display:flex;flex-direction:column;overflow:hidden;}
+.fp-header{padding:9px 14px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;font-size:10px;letter-spacing:2px;color:var(--text-dim);text-transform:uppercase;background:var(--panel);}
+.fp-svg-wrap{flex:1;position:relative;overflow:auto;padding:16px;display:flex;align-items:center;justify-content:center;}
+#floorPlan{width:100%;max-width:980px;height:auto;}
+
+/* SVG ROOMS */
+.bwall{fill:none;stroke:var(--wall);stroke-width:3;}
+.room{fill:var(--room-fill);stroke:var(--room-stroke);stroke-width:1.5;cursor:pointer;transition:fill .3s,stroke .3s;}
+.room:hover{fill:#243550;stroke:var(--blue);}
+.room.onfire{fill:rgba(255,36,66,.35)!important;stroke:var(--red)!important;stroke-width:2.5!important;filter:drop-shadow(0 0 8px rgba(255,36,66,.8))!important;animation:flicker .4s ease-in-out infinite!important;}
+.ctrl-room{fill:rgba(0,196,255,.1);stroke:var(--blue);stroke-width:2;}
+.corridor{fill:rgba(255,255,255,.03);stroke:var(--border);stroke-dasharray:5,4;}
+.rlabel{font-family:'Rajdhani',sans-serif;font-size:12px;font-weight:600;fill:var(--text);text-anchor:middle;dominant-baseline:middle;pointer-events:none;}
+.rlabel.sm{font-size:9px;}
+.rlabel.ar{font-size:10px;}
+.bldg-title{font-family:'Orbitron',monospace;font-size:8px;letter-spacing:2px;fill:var(--text-dim);text-anchor:middle;}
+.exit-door{fill:var(--green);opacity:.7;}
+.exit-lbl{font-family:'Orbitron',monospace;font-size:7px;fill:var(--green);text-anchor:middle;}
+.compass-txt{font-family:'Orbitron',monospace;font-size:11px;fill:var(--blue);text-anchor:middle;}
+.path-dash{stroke:#334;stroke-width:2;stroke-dasharray:6,4;}
+
+/* FIRE POPUP */
+.fire-popup{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:rgba(10,12,16,.96);border:2px solid var(--red);border-radius:10px;padding:14px 26px;text-align:center;box-shadow:0 0 30px rgba(255,36,66,.5);animation:popin .3s cubic-bezier(.34,1.56,.64,1);z-index:50;white-space:nowrap;}
+.fire-popup.hidden{display:none;}
+.pp-icon{font-size:32px;}
+.pp-title{font-family:'Orbitron',monospace;font-size:14px;font-weight:700;color:var(--red);letter-spacing:3px;}
+.pp-room{font-size:13px;font-weight:600;color:var(--text);margin:3px 0;}
+.pp-exit{font-size:11px;color:var(--yellow);letter-spacing:1px;}
+
+/* EXIT BANNER */
+.exit-banner{padding:9px 14px;background:linear-gradient(135deg,rgba(255,36,66,.2),rgba(255,150,0,.2));border-top:1px solid var(--red);display:flex;align-items:center;justify-content:center;gap:14px;font-family:'Orbitron',monospace;font-size:11px;letter-spacing:2px;color:var(--yellow);animation:bnr 1s ease-in-out infinite;}
+.exit-banner.hidden{display:none;}
+.earrow{font-size:16px;}
+
+/* RIGHT PANEL */
+.right-panel{width:260px;min-width:260px;background:#0d1117;border-left:2px solid #1e2a3a;display:flex;flex-direction:column;padding:16px 12px;gap:10px;overflow:hidden;}
+.log-stats{display:flex;gap:7px;}
+.stat-box{flex:1;text-align:center;background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:9px 4px;}
+.stat-box.act{border-color:var(--red);background:rgba(255,36,66,.08);}
+.stat-num{font-family:'Orbitron',monospace;font-size:22px;font-weight:700;color:var(--accent);}
+.stat-box.act .stat-num{color:var(--red);}
+.stat-lbl{font-size:9px;letter-spacing:1.5px;color:var(--text-dim);text-transform:uppercase;}
+.clear-btn{padding:7px;background:transparent;border:1px solid var(--border);border-radius:6px;color:var(--text-dim);font-family:'Rajdhani',sans-serif;font-size:11px;letter-spacing:1px;cursor:pointer;transition:all .15s;}
+.clear-btn:hover{border-color:var(--accent);color:var(--accent);}
+.log-list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:5px;}
+.log-empty{text-align:center;color:var(--text-dim);font-size:11px;padding:18px 0;}
+.log-item{background:#1a2535;border:1px solid #2e4060;border-left:4px solid var(--red);border-radius:8px;padding:10px 12px;animation:logslide .3s ease;margin-bottom:2px;}
+.log-item .lt{font-family:'Orbitron',monospace;font-size:11px;color:#8ab0d0;margin-bottom:4px;display:block;}
+.log-item .lr{font-size:15px;font-weight:700;color:#ff9500;margin:4px 0;display:block;}
+.log-item .ls{font-size:12px;font-weight:600;letter-spacing:1px;color:#ff2442;display:block;}
+.log-item.resolved{border-left-color:var(--green);}
+.log-item.resolved .ls{color:#00ff88;}
+
+/* ALERT MODAL */
+.alert-modal{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+.alert-modal.hidden{display:none;}
+.alert-box{background:var(--panel);border:2px solid var(--red);border-radius:14px;padding:38px 48px;text-align:center;box-shadow:0 0 60px rgba(255,36,66,.5);animation:popinctr .3s cubic-bezier(.34,1.56,.64,1);max-width:400px;}
+.afire{font-size:60px;animation:pfire .5s ease-in-out infinite;margin-bottom:8px;}
+.alert-box h2{font-family:'Orbitron',monospace;font-size:20px;font-weight:900;color:var(--red);letter-spacing:4px;margin-bottom:10px;}
+.alert-box p{font-size:15px;font-weight:600;margin-bottom:5px;}
+.alert-exit{color:var(--yellow);letter-spacing:1px;font-size:13px!important;}
+.alert-box button{margin-top:18px;padding:11px 30px;background:var(--red);border:none;border-radius:6px;color:#fff;font-family:'Orbitron',monospace;font-size:12px;letter-spacing:2px;cursor:pointer;transition:background .2s;}
+.alert-box button:hover{background:#cc1a30;}
+
+/* FIRE BORDER OVERLAY */
+.fire-overlay{position:fixed;inset:0;z-index:500;pointer-events:none;border:6px solid transparent;animation:fborder .5s ease-in-out infinite;}
+.fire-overlay.hidden{display:none;}
+
+/* TOAST */
+#toastEl{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#1e2a3a;border:1px solid #2e4060;color:#c8d6e5;padding:10px 22px;border-radius:8px;font-family:'Rajdhani',sans-serif;font-size:13px;letter-spacing:1px;z-index:9990;box-shadow:0 4px 20px rgba(0,0,0,.5);transition:opacity .3s;opacity:0;pointer-events:none;}
+
+/* SCROLLBARS */
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+
+/* ANIMATIONS */
+@keyframes pfire{0%,100%{transform:scale(1);}50%{transform:scale(1.15);}}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.35;}}
+@keyframes flicker{0%,100%{opacity:1;}50%{opacity:.65;}}
+@keyframes pbtn{0%,100%{transform:scale(1);}50%{transform:scale(1.02);}}
+@keyframes fborder{0%,100%{border-color:rgba(255,36,66,.6);box-shadow:inset 0 0 30px rgba(255,36,66,.15);}50%{border-color:rgba(255,150,0,.6);box-shadow:inset 0 0 50px rgba(255,100,0,.2);}}
+@keyframes bnr{0%,100%{opacity:1;}50%{opacity:.65;}}
+@keyframes popin{from{transform:translateX(-50%) scale(.8);opacity:0;}to{transform:translateX(-50%) scale(1);opacity:1;}}
+@keyframes popinctr{from{transform:scale(.8);opacity:0;}to{transform:scale(1);opacity:1;}}
+@keyframes logslide{from{transform:translateX(18px);opacity:0;}to{transform:translateX(0);opacity:1;}}
+
+/* ══ LIGHT MODE ══ */
+body.light-mode {
+  --bg:#f0f4f8; --bg2:#e8edf5; --bg3:#dde4f0; --panel:#ffffff;
+  --border:#c0cce0; --text:#1a2535; --text-dim:#6080a0;
+  --room-fill:#d8e4f5; --room-stroke:#7090b8; --wall:#8090b0;
+}
+body.light-mode .topbar{ background:#ffffff; border-color:#c0cce0; }
+body.light-mode .left-panel{ background:#f8fafc; border-color:#c0cce0; }
+body.light-mode .right-panel{ background:#f8fafc; border-color:#c0cce0; }
+body.light-mode .fp-wrap{ background:#eef2f8; border-color:#c0cce0; }
+body.light-mode .fp-header{ background:#ffffff; }
+body.light-mode .acbtn.stop{ background:#e0e8f5; color:#1a2535; border-color:#c0cce0; }
+body.light-mode .acbtn.resetall{ background:#fff8e0; }
+body.light-mode .trig-btn{ background:#e8edf5; border-color:#c0cce0; color:#1a2535; }
+body.light-mode .trig-btn:hover{ background:rgba(232,93,4,.1); }
+body.light-mode .log-item{ background:#e8edf5; border-color:#c0cce0; }
+body.light-mode .stat-box{ background:#e8edf5; border-color:#c0cce0; }
+body.light-mode .clear-btn{ color:#1a2535; }
+body.light-mode .login-box{ background:#ffffff; }
+body.light-mode .inp-group input{ background:#f0f4f8; color:#1a2535; }
+
+/* ══════════════════════════════════════
+   MOBILE RESPONSIVE — iPhone / Android
+══════════════════════════════════════ */
+
+/* TABLET (max 900px) */
+@media (max-width: 900px) {
+  body { overflow: auto; }
+  .main-layout { flex-direction: column; height: auto; overflow: auto; }
+  .left-panel  { width: 100%; min-width: unset; flex-direction: row; flex-wrap: wrap;
+                 padding: 10px; gap: 8px; border-right: none; border-bottom: 1px solid var(--border); }
+  .right-panel { width: 100%; min-width: unset; border-left: none; border-top: 1px solid var(--border); }
+  .center-panel { padding: 8px; }
+  .panel-title { width: 100%; }
+  .divider { width: 100%; }
+  .bldg-group { flex-direction: row; flex-wrap: wrap; gap: 4px; }
+  .trig-btn { padding: 6px 10px; font-size: 11px; }
+  .alarm-btns { flex-direction: row; }
+}
+
+/* MOBILE (max 600px — iPhone) */
+@media (max-width: 600px) {
+  body { overflow: auto; font-size: 13px; }
+  html, body { height: auto; }
+
+  /* TOPBAR */
+  .topbar { height: auto; padding: 8px 10px; flex-wrap: wrap; gap: 8px; }
+  .tl { min-width: unset; }
+  .logo-text { font-size: 11px; letter-spacing: 2px; }
+  .logo-flame { font-size: 18px; }
+  .tc { order: 3; width: 100%; justify-content: center; }
+  .tr { min-width: unset; gap: 6px; }
+  .status-badge { font-size: 10px; padding: 4px 10px; }
+  .user-lbl { font-size: 11px; }
+  .role-tag { font-size: 9px; padding: 2px 6px; }
+
+  /* LOGIN */
+  .login-box { width: 92vw; padding: 22px 18px; }
+  .login-logo h1 { font-size: 20px; letter-spacing: 4px; }
+  .fire-big { font-size: 44px; }
+
+  /* MAIN LAYOUT — stack vertically */
+  .main-layout { flex-direction: column; height: auto; overflow: visible; }
+
+  /* LEFT PANEL — horizontal scrollable pills */
+  .left-panel {
+    width: 100%; min-width: unset;
+    flex-direction: column;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    padding: 10px;
+    max-height: none;
+    overflow: visible;
+  }
+  .alarm-btns { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+  .acbtn { flex: 1; min-width: 100px; font-size: 11px; padding: 8px 6px; }
+  .bldg-group { flex-direction: row; flex-wrap: wrap; gap: 5px; }
+  .trig-btn { padding: 7px 10px; font-size: 11px; flex: 1; min-width: 80px; text-align: center; }
+
+  /* CENTER — floor plan */
+  .center-panel { padding: 8px; height: auto; }
+  .fp-wrap { height: auto; border-radius: 8px; }
+  .fp-svg-wrap { padding: 8px; height: auto; overflow-x: auto; justify-content: flex-start; }
+  #floorPlan { min-width: 600px; height: auto; }
+  .fp-header { font-size: 9px; padding: 7px 10px; }
+
+  /* FIRE POPUP */
+  .fire-popup { width: 90vw; white-space: normal; padding: 12px 14px; top: 6px; }
+  .pp-title { font-size: 12px; letter-spacing: 1px; }
+  .pp-room, .pp-exit { font-size: 11px; }
+
+  /* EXIT BANNER */
+  .exit-banner { font-size: 9px; letter-spacing: 1px; padding: 7px 8px; gap: 8px; }
+
+  /* RIGHT PANEL — log */
+  .right-panel { width: 100%; min-width: unset; border-left: none; border-top: 1px solid var(--border); padding: 12px 10px; max-height: 300px; }
+  .log-list { max-height: 200px; }
+  .stat-num { font-size: 18px; }
+
+  /* ALERT MODAL */
+  .alert-box { padding: 24px 20px; margin: 16px; }
+  .alert-box h2 { font-size: 16px; letter-spacing: 2px; }
+  .afire { font-size: 44px; }
+}
+
+</style>
+</head>
+<body>
+
+<div class="scanline"></div>
+
+<!-- ══════════════════════ LOGIN PAGE ══════════════════════ -->
+<div id="loginPage" class="login-body" style="display:flex;">
+
+  <div class="login-container">
+    <div class="login-logo">
+      <span class="fire-big">🔥</span>
+      <h1>FIRE ALARM</h1>
+      <p class="login-sub">School Safety Control System</p>
+    </div>
+    <div class="login-box">
+      <div class="tabs">
+        <button class="tab-btn active" id="tabAdmin" onclick="setRole('admin')">Admin</button>
+        <button class="tab-btn" id="tabUser" onclick="setRole('user')">Viewer</button>
+      </div>
+      <input type="hidden" id="roleInput" value="admin"/>
+      <div class="inp-group">
+        <label>Username</label>
+        <input type="text" id="uname" placeholder="Enter username"/>
+      </div>
+      <div class="inp-group">
+        <label>Password</label>
+        <input type="password" id="upass" placeholder="Enter password"/>
+      </div>
+      <p class="hint">Admin: admin / admin123 &nbsp;|&nbsp; Viewer: user / user123</p>
+      <button class="login-btn" onclick="doLogin()">ENTER SYSTEM</button>
+      <p class="login-err" id="loginErr">Invalid credentials.</p>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════ DASHBOARD PAGE ══════════════════════ -->
+<div id="dashPage" style="display:none;height:100vh;overflow:hidden;display:none;flex-direction:column;">
+
+  <!-- FIRE OVERLAY -->
+  <div id="fireOverlay" class="fire-overlay hidden"></div>
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="tl">
+      <span class="logo-flame">🔥</span>
+      <span class="logo-text">FIRE ALARM <span class="logo-s">CONTROL SYSTEM</span></span>
+    </div>
+    <div class="tc">
+      <div class="status-badge" id="statusBadge">● SYSTEM NORMAL</div>
+    </div>
+    <div class="tr">
+      <span id="userLabel" class="user-lbl"></span>
+      <span id="roleTag" class="role-tag"></span>
+      <button class="icon-btn" onclick="toggleDark()" title="Toggle theme">☀</button>
+      <button class="icon-btn logout-btn" onclick="doLogout()" title="Logout">⏻</button>
+    </div>
+  </header>
+
+  <!-- MAIN LAYOUT -->
+  <div class="main-layout">
+
+    <!-- LEFT PANEL -->
+    <aside class="left-panel" id="leftPanel">
+      <h3 class="panel-title">🔔 ALARM CONTROLS</h3>
+      <div class="alarm-btns">
+        <button class="acbtn start" onclick="startAlarm()">▶ Start Alarm</button>
+        <button class="acbtn stop"  onclick="stopAlarm()">■ Stop Alarm</button>
+        <button class="acbtn resetall" onclick="resetAll()">↺ Reset All</button>
+      </div>
+      <div class="divider"></div>
+      <h3 class="panel-title">🏫 TRIGGER FIRE</h3>
+      <p class="panel-note" id="roleNote"></p>
+
+      <div class="bldg-group">
+        <div class="bldg-label">Building A — Classrooms</div>
+        <button class="trig-btn" id="btn-B1" onclick="triggerFire('B1')">Room B1</button>
+        <button class="trig-btn" id="btn-B2" onclick="triggerFire('B2')">Room B2</button>
+        <button class="trig-btn" id="btn-B3" onclick="triggerFire('B3')">Room B3</button>
+        <button class="trig-btn" id="btn-B4" onclick="triggerFire('B4')">Room B4</button>
+        <button class="trig-btn" id="btn-B5" onclick="triggerFire('B5')">Room B5</button>
+        <button class="trig-btn" id="btn-B6" onclick="triggerFire('B6')">Room B6</button>
+      </div>
+
+      <div class="bldg-group">
+        <div class="bldg-label">Building B — Workshops</div>
+        <button class="trig-btn" id="btn-elec" onclick="triggerFire('elec')">Electricity Workshop</button>
+        <button class="trig-btn" id="btn-wireless" onclick="triggerFire('wireless')">معمل اللاسلكي</button>
+        <button class="trig-btn" id="btn-fasl1" onclick="triggerFire('fasl1')">فصل 1</button>
+        <button class="trig-btn" id="btn-fasl2" onclick="triggerFire('fasl2')">فصل 2</button>
+        <button class="trig-btn" id="btn-fasl3" onclick="triggerFire('fasl3')">فصل 3</button>
+      </div>
+
+      <div class="bldg-group">
+        <div class="bldg-label">Building C — Labs</div>
+        <button class="trig-btn" id="btn-lab1" onclick="triggerFire('lab1')">Lab 1</button>
+        <button class="trig-btn" id="btn-lab2" onclick="triggerFire('lab2')">Lab 2</button>
+        <button class="trig-btn" id="btn-ctrl" onclick="triggerFire('ctrl')">⚙ Control Room</button>
+        <button class="trig-btn" id="btn-office" onclick="triggerFire('office')">إدارة / Office</button>
+      </div>
+    </aside>
+
+    <!-- CENTER -->
+    <main class="center-panel">
+      <div class="fp-wrap">
+        <div class="fp-header">
+          <span>📐 INTERACTIVE FLOOR PLAN — fares.dwg</span>
+          <span style="color:var(--blue);font-family:'Orbitron',monospace;">N ↑</span>
+        </div>
+        <div class="fp-svg-wrap">
+
+          <!-- ══ SVG FLOOR PLAN ══ -->
+          <svg id="floorPlan" viewBox="0 0 980 460" xmlns="http://www.w3.org/2000/svg">
+
+            <!-- ═══ BUILDING A ═══ -->
+            <rect x="15" y="50" width="280" height="370" rx="4" class="bwall"/>
+
+            <!-- Top: B4 B5 B6 -->
+            <rect id="r-B6" x="25"  y="60" width="83" height="145" rx="3" class="room" onclick="triggerFire('B6')"/>
+            <text x="66"  y="135" class="rlabel">B6</text>
+
+            <rect id="r-B5" x="115" y="60" width="83" height="145" rx="3" class="room" onclick="triggerFire('B5')"/>
+            <text x="156" y="135" class="rlabel">B5</text>
+
+            <rect id="r-B4" x="205" y="60" width="83" height="145" rx="3" class="room" onclick="triggerFire('B4')"/>
+            <text x="246" y="135" class="rlabel">B4</text>
+
+            <!-- Bottom: B1 B2 B3 -->
+            <rect id="r-B1" x="25"  y="225" width="83" height="155" rx="3" class="room" onclick="triggerFire('B1')"/>
+            <text x="66"  y="305" class="rlabel">B1</text>
+
+            <rect id="r-B2" x="115" y="225" width="83" height="155" rx="3" class="room" onclick="triggerFire('B2')"/>
+            <text x="156" y="305" class="rlabel">B2</text>
+
+            <rect id="r-B3" x="205" y="225" width="83" height="155" rx="3" class="room" onclick="triggerFire('B3')"/>
+            <text x="246" y="305" class="rlabel">B3</text>
+
+            <!-- Exit A -->
+            <rect x="133" y="408" width="38" height="12" rx="2" class="exit-door"/>
+            <text x="152" y="418" class="exit-lbl">EXIT</text>
+            <text x="157" y="435" class="bldg-title">BUILDING A</text>
+
+            <!-- ═══ BUILDING B ═══ -->
+            <rect x="348" y="50" width="265" height="370" rx="4" class="bwall"/>
+
+            <!-- Electricity Workshop top-left -->
+            <rect id="r-elec" x="358" y="60" width="148" height="130" rx="3" class="room" onclick="triggerFire('elec')"/>
+            <text x="432" y="118" class="rlabel sm">Electricity</text>
+            <text x="432" y="132" class="rlabel sm">Workshop</text>
+
+            <!-- Wireless lab top-right -->
+            <rect id="r-wireless" x="512" y="60" width="94" height="130" rx="3" class="room" onclick="triggerFire('wireless')"/>
+            <text x="559" y="118" class="rlabel ar">معمل</text>
+            <text x="559" y="132" class="rlabel ar">اللاسلكي</text>
+
+            <!-- فصل 1 2 3 bottom -->
+            <rect id="r-fasl1" x="358" y="210" width="80" height="160" rx="3" class="room" onclick="triggerFire('fasl1')"/>
+            <text x="398" y="295" class="rlabel ar">فصل 1</text>
+
+            <rect id="r-fasl2" x="446" y="210" width="80" height="160" rx="3" class="room" onclick="triggerFire('fasl2')"/>
+            <text x="486" y="295" class="rlabel ar">فصل 2</text>
+
+            <rect id="r-fasl3" x="534" y="210" width="72" height="160" rx="3" class="room" onclick="triggerFire('fasl3')"/>
+            <text x="570" y="295" class="rlabel ar">فصل 3</text>
+
+            <!-- Exit B -->
+            <rect x="455" y="408" width="38" height="12" rx="2" class="exit-door"/>
+            <text x="474" y="418" class="exit-lbl">EXIT</text>
+            <text x="480" y="435" class="bldg-title">BUILDING B</text>
+
+            <!-- ═══ BUILDING C ═══ -->
+            <rect x="668" y="50" width="295" height="370" rx="4" class="bwall"/>
+
+            <!-- Lab 2 -->
+            <rect id="r-lab2" x="678" y="60" width="118" height="130" rx="3" class="room" onclick="triggerFire('lab2')"/>
+            <text x="737" y="128" class="rlabel">Lab 2</text>
+
+            <!-- Lab 1 -->
+            <rect id="r-lab1" x="802" y="60" width="100" height="130" rx="3" class="room" onclick="triggerFire('lab1')"/>
+            <text x="852" y="128" class="rlabel">Lab 1</text>
+
+            <!-- Control Room — far right, special -->
+            <rect id="r-ctrl" x="907" y="60" width="48" height="130" rx="3" class="room ctrl-room" onclick="triggerFire('ctrl')"/>
+            <text x="931" y="118" class="rlabel sm" style="fill:var(--blue);">⚙</text>
+            <text x="931" y="130" class="rlabel sm" style="fill:var(--blue);font-size:7px;">CTRL</text>
+
+            <!-- Corridor -->
+            <rect x="678" y="210" width="277" height="24" rx="2" class="corridor"/>
+            <text x="816" y="226" class="rlabel sm" style="fill:var(--text-dim);">CORRIDOR</text>
+
+            <!-- Office / إدارة -->
+            <rect id="r-office" x="678" y="244" width="90" height="106" rx="3" class="room" onclick="triggerFire('office')"/>
+            <text x="723" y="300" class="rlabel ar">إدارة</text>
+
+            <!-- Storage مخزن -->
+            <rect x="775" y="244" width="78" height="50" rx="3" class="room" style="cursor:default;"/>
+            <text x="814" y="272" class="rlabel ar">مخزن</text>
+
+            <!-- Toilets -->
+            <rect x="775" y="300" width="78" height="50" rx="3" class="room" style="cursor:default;"/>
+            <text x="814" y="328" class="rlabel ar">دورات</text>
+
+            <!-- Staff room -->
+            <rect x="860" y="244" width="95" height="106" rx="3" class="room" style="cursor:default;"/>
+            <text x="907" y="296" class="rlabel ar">غرفة</text>
+            <text x="907" y="312" class="rlabel ar">المعلمين</text>
+
+            <!-- Exit C -->
+            <rect x="780" y="408" width="38" height="12" rx="2" class="exit-door"/>
+            <text x="799" y="418" class="exit-lbl">EXIT</text>
+            <text x="816" y="435" class="bldg-title">BUILDING C</text>
+
+            <!-- ═══ CONNECTORS ═══ -->
+            <line x1="295" y1="245" x2="348" y2="245" class="path-dash"/>
+            <line x1="613" y1="245" x2="668" y2="245" class="path-dash"/>
+
+            <!-- Compass -->
+            <text x="950" y="42" class="compass-txt">N ↑</text>
+          </svg>
+
+          <!-- Fire popup -->
+          <div id="firePopup" class="fire-popup hidden">
+            <div class="pp-icon">🔥</div>
+            <div class="pp-title">FIRE DETECTED!</div>
+            <div class="pp-room" id="ppRoom">—</div>
+            <div class="pp-exit" id="ppExit">→ Go to nearest EXIT</div>
+          </div>
+
+        </div>
+        <!-- Exit banner -->
+        <div id="exitBanner" class="exit-banner hidden">
+          <span class="earrow">→</span>
+          <span id="exitText">Proceed to nearest exit immediately!</span>
+          <span class="earrow">←</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- RIGHT PANEL -->
+    <aside class="right-panel">
+      <h3 class="panel-title">📋 ALARM LOG</h3>
+      <div class="log-stats">
+        <div class="stat-box"><div class="stat-num" id="totalFires">0</div><div class="stat-lbl">Total</div></div>
+        <div class="stat-box act"><div class="stat-num" id="activeFires">0</div><div class="stat-lbl">Active</div></div>
+      </div>
+      <button class="clear-btn" onclick="clearLogs()">🗑 Clear Logs</button>
+      <div class="log-list" id="logList">
+        <div class="log-empty">No events recorded.</div>
+      </div>
+    </aside>
+
+  </div><!-- main-layout -->
+</div><!-- dashPage -->
+
+<!-- ALERT MODAL -->
+<div id="alertModal" class="alert-modal hidden">
+  <div class="alert-box">
+    <div class="afire">🔥</div>
+    <h2>FIRE DETECTED!</h2>
+    <p id="alertRoom">—</p>
+    <p class="alert-exit" id="alertExit">→ Proceed to nearest exit ←</p>
+    <button onclick="dismissAlert()">ACKNOWLEDGE</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toastEl"></div>
+
+<script>
+// ══════════════════════════════════════
+//  ROOM DATA
+// ══════════════════════════════════════
+const ROOMS = {
+  B1:      { name:'Room B1',             svg:'r-B1',      btn:'btn-B1',      exit:'Use main exit — Building A South' },
+  B2:      { name:'Room B2',             svg:'r-B2',      btn:'btn-B2',      exit:'Use main exit — Building A South' },
+  B3:      { name:'Room B3',             svg:'r-B3',      btn:'btn-B3',      exit:'Use main exit — Building A South' },
+  B4:      { name:'Room B4',             svg:'r-B4',      btn:'btn-B4',      exit:'Use north exit — Building A' },
+  B5:      { name:'Room B5',             svg:'r-B5',      btn:'btn-B5',      exit:'Use north exit — Building A' },
+  B6:      { name:'Room B6',             svg:'r-B6',      btn:'btn-B6',      exit:'Use north exit — Building A' },
+  elec:    { name:'Electricity Workshop',svg:'r-elec',    btn:'btn-elec',    exit:'Building B South Exit — go left' },
+  wireless:{ name:'معمل اللاسلكي',      svg:'r-wireless',btn:'btn-wireless',exit:'Building B South Exit — go right' },
+  fasl1:   { name:'فصل 1',               svg:'r-fasl1',   btn:'btn-fasl1',   exit:'Building B South Exit — left door' },
+  fasl2:   { name:'فصل 2',               svg:'r-fasl2',   btn:'btn-fasl2',   exit:'Building B South Exit — center' },
+  fasl3:   { name:'فصل 3',               svg:'r-fasl3',   btn:'btn-fasl3',   exit:'Building B South Exit — right door' },
+  lab1:    { name:'Lab 1',               svg:'r-lab1',    btn:'btn-lab1',    exit:'Building C East Exit immediately' },
+  lab2:    { name:'Lab 2',               svg:'r-lab2',    btn:'btn-lab2',    exit:'Building C South Exit' },
+  ctrl:    { name:'⚙ Control Room',      svg:'r-ctrl',    btn:'btn-ctrl',    exit:'EVACUATE — alert fire dept immediately!' },
+  office:  { name:'إدارة / Office',      svg:'r-office',  btn:'btn-office',  exit:'Building C South Main Exit' },
+};
+
+// State
+let currentRole = 'user';
+let alarmOn = false;
+let audioCtx = null;
+let alarmTimer = null;
+let activeFires = {};
+let totalCount = 0;
+const logs = [];
+
+// ══ AUTH ══
+function setRole(r){
+  document.getElementById('roleInput').value = r;
+  document.getElementById('tabAdmin').classList.toggle('active', r==='admin');
+  document.getElementById('tabUser').classList.toggle('active',  r==='user');
+}
+
+function doLogin(){
+  const u = document.getElementById('uname').value.trim();
+  const p = document.getElementById('upass').value.trim();
+  const r = document.getElementById('roleInput').value;
+  const err = document.getElementById('loginErr');
+
+  if(r==='admin' && u==='admin' && p==='admin123'){
+    currentRole='admin'; initDash('Admin','admin');
+  } else if(r==='user' && u==='user' && p==='user123'){
+    currentRole='user'; initDash('Viewer','user');
+  } else {
+    err.style.display='block';
+    setTimeout(()=>err.style.display='none',2800);
+  }
+}
+
+function initDash(name, role){
+  document.getElementById('loginPage').style.display='none';
+  const dp = document.getElementById('dashPage');
+  dp.style.display='flex'; dp.style.flexDirection='column';
+  document.getElementById('userLabel').textContent = name;
+  document.getElementById('roleTag').textContent = role.toUpperCase();
+  if(role==='user'){
+    document.getElementById('leftPanel').classList.add('readonly');
+    document.getElementById('roleNote').textContent='⚠ View only — Admin controls locked';
+  }
+  toast('Welcome, '+name+' — '+(role==='admin'?'Full Control Active':'View Only Mode'));
+}
+
+function doLogout(){
+  currentRole='user'; alarmOn=false; stopAlarm();
+  document.getElementById('dashPage').style.display='none';
+  document.getElementById('loginPage').style.display='flex';
+  document.getElementById('uname').value='';
+  document.getElementById('upass').value='';
+}
+
+// ══ ALARM SOUND (Web Audio API) ══
+function startAlarm(){
+  if(alarmOn) return;
+  alarmOn = true;
+  if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+  beepCycle();
+}
+
+function beepCycle(){
+  if(!alarmOn) return;
+  [[880,.15],[660,.15]].forEach(([freq,vol],i)=>{
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.connect(g); g.connect(audioCtx.destination);
+    o.frequency.value = freq; o.type = 'sawtooth';
+    const t = audioCtx.currentTime + i*0.28;
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t+0.25);
+    o.start(t); o.stop(t+0.28);
+  });
+  alarmTimer = setTimeout(beepCycle, 620);
+}
+
+function stopAlarm(){
+  alarmOn = false;
+  clearTimeout(alarmTimer);
+}
+
+// ══ FIRE ══
+function triggerFire(id){
+  if(currentRole!=='admin'){ toast('⛔ Admin access required'); return; }
+  if(!ROOMS[id]) return;
+  activeFires[id] = true;
+  totalCount++;
+  const r = ROOMS[id];
+
+  // Highlight SVG
+  const el = document.getElementById(r.svg);
+  if(el) el.classList.add('onfire');
+
+  // Button
+  const btn = document.getElementById(r.btn);
+  if(btn) btn.classList.add('firing');
+
+  // Popup
+  document.getElementById('ppRoom').textContent='📍 '+r.name;
+  document.getElementById('ppExit').textContent='→ '+r.exit;
+  document.getElementById('firePopup').classList.remove('hidden');
+
+  // Exit banner
+  document.getElementById('exitText').textContent=r.exit;
+  document.getElementById('exitBanner').classList.remove('hidden');
+
+  // Modal
+  document.getElementById('alertRoom').textContent='📍 Location: '+r.name;
+  document.getElementById('alertExit').textContent='→ '+r.exit+' ←';
+  document.getElementById('alertModal').classList.remove('hidden');
+
+  // Status
+  document.getElementById('statusBadge').textContent='🔥 FIRE DETECTED — EVACUATE';
+  document.getElementById('statusBadge').classList.add('alert');
+
+  // Overlay
+  document.getElementById('fireOverlay').classList.remove('hidden');
+
+  // Alarm
+  startAlarm();
+
+  // Log
+  addLog(r.name, id);
+  updateStats();
+}
+
+function resetAll(){
+  Object.keys(activeFires).forEach(id=>{
+    const r = ROOMS[id]; if(!r) return;
+    const el = document.getElementById(r.svg);
+    if(el) el.classList.remove('onfire');
+    const btn = document.getElementById(r.btn);
+    if(btn) btn.classList.remove('firing');
+    markResolved(id);
+  });
+  activeFires={};
+  stopAlarm();
+  document.getElementById('firePopup').classList.add('hidden');
+  document.getElementById('exitBanner').classList.add('hidden');
+  document.getElementById('fireOverlay').classList.add('hidden');
+  document.getElementById('statusBadge').textContent='● SYSTEM NORMAL';
+  document.getElementById('statusBadge').classList.remove('alert');
+  updateStats();
+  toast('✓ System reset — all clear');
+}
+
+function dismissAlert(){ document.getElementById('alertModal').classList.add('hidden'); }
+
+// ══ LOGS ══
+function addLog(name, id){
+  const now = new Date();
+  const timeStr = now.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const dateStr = now.toLocaleDateString('ar-EG');
+  const item = document.createElement('div');
+  item.className='log-item'; item.dataset.id=id;
+  item.innerHTML = '<div class="lt">🕐 '+timeStr+' &nbsp;|&nbsp; 📅 '+dateStr+'</div><div class="lr">🔥 '+name+'</div><div class="ls">● ACTIVE — FIRE DETECTED</div>';
+  const list = document.getElementById('logList');
+  const empty = list.querySelector('.log-empty');
+  if(empty) empty.remove();
+  list.prepend(item);
+  logs.unshift({id,name,el:item,resolved:false});
+}
+
+function markResolved(id){
+  const entry = logs.find(l=>l.id===id && !l.resolved);
+  if(entry){ entry.resolved=true; entry.el.classList.add('resolved'); entry.el.querySelector('.ls').textContent='✓ RESOLVED'; }
+}
+
+function clearLogs(){
+  logs.length=0; totalCount=0;
+  document.getElementById('logList').innerHTML='<div class="log-empty">No events recorded.</div>';
+  updateStats();
+}
+
+function updateStats(){
+  document.getElementById('activeFires').textContent=Object.keys(activeFires).length;
+  document.getElementById('totalFires').textContent=totalCount;
+}
+
+// ══ UI ══
+function toggleDark(){
+  document.body.classList.toggle('light-mode');
+  const isLight = document.body.classList.contains('light-mode');
+  document.querySelector('.icon-btn[onclick="toggleDark()"]').textContent = isLight ? '🌙' : '☀';
+  toast(isLight ? '☀ Light Mode ON' : '🌙 Dark Mode ON');
+}
+
+function toast(msg){
+  const t=document.getElementById('toastEl');
+  t.textContent=msg; t.style.opacity='1';
+  clearTimeout(t._t); t._t=setTimeout(()=>t.style.opacity='0',2600);
+}
+
+// ESC key
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ dismissAlert(); if(currentRole==='admin') resetAll(); }});
+document.addEventListener('keydown',e=>{ if(e.key==='Enter' && document.getElementById('loginPage').style.display!=='none') doLogin(); });
+</script>
+</body>
+</html>
